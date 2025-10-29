@@ -1,0 +1,48 @@
+name: deploy
+on:
+  push:
+    branches: [ "main" ]
+
+env:
+  AWS_REGION: eu-central-1
+  TF_WORKING_DIR: infra
+  IMAGE_TAG: ${{ github.sha }}
+
+jobs:
+  build-and-deploy:
+    permissions:
+      id-token: write
+      contents: read
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::<YOUR_ACCOUNT_ID>:role/<YOUR_GITHUB_OIDC_ROLE>
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build & Push image
+        run: |
+          REPO=$(aws ecr describe-repositories --repository-names veo-worker --query 'repositories[0].repositoryUri' --output text || true)
+          if [ -z "$REPO" ]; then
+            echo "ECR repo will be created by Terraform; building with placeholder, push after TF apply"
+          else
+            docker build -t $REPO:${{ env.IMAGE_TAG }} .
+            docker push $REPO:${{ env.IMAGE_TAG }}
+          fi
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Init/Plan/Apply
+        working-directory: ${{ env.TF_WORKING_DIR }}
+        run: |
+          terraform init
+          terraform apply -auto-approve -var="region=${{ env.AWS_REGION }}" -var="image_tag=${{ env.IMAGE_TAG }}"
