@@ -27,8 +27,10 @@ Video Worker is a lightweight Express + TypeScript service that proxies Google G
    ```
    Required variables:
    - `GOOGLE_API_KEY` – Google Generative AI key.
+   - `ACCESS_TOKEN` – Shared secret clients must present via `Authorization: Bearer`.
    - `PORT` – HTTP port (default `8080`).
-     Optional variables:
+
+   Optional variables:
    - `LOG_LEVEL` (`debug`, `info`, `warn`).
    - `AWS_REGION`, `BUCKET`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` for S3 uploads.
    - `CALLBACK_HMAC_SECRET` to sign callback payloads.
@@ -61,6 +63,8 @@ Video Worker is a lightweight Express + TypeScript service that proxies Google G
   ```
 
 ## API Overview
+
+All non-health endpoints require `Authorization: Bearer <ACCESS_TOKEN>`; requests without the correct token receive HTTP 401.
 
 ### Health Check
 

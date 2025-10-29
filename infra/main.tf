@@ -59,7 +59,8 @@ resource "aws_iam_role_policy" "exec_ssm" {
         ],
         Resource = [
           aws_ssm_parameter.google_api_key.arn,
-          aws_ssm_parameter.callback_token.arn
+          aws_ssm_parameter.callback_token.arn,
+          aws_ssm_parameter.access_token.arn
         ]
       },
       {
@@ -111,7 +112,8 @@ resource "aws_iam_role_policy" "task_ssm" {
       Action = ["ssm:GetParameter", "ssm:GetParameters"],
       Resource = [
         aws_ssm_parameter.google_api_key.arn,
-        aws_ssm_parameter.callback_token.arn
+        aws_ssm_parameter.callback_token.arn,
+        aws_ssm_parameter.access_token.arn
       ]
     }]
   })
@@ -227,7 +229,8 @@ resource "aws_ecs_task_definition" "task" {
     ]
 
     secrets = [
-      { name = "GOOGLE_API_KEY", valueFrom = aws_ssm_parameter.google_api_key.arn }
+      { name = "GOOGLE_API_KEY", valueFrom = aws_ssm_parameter.google_api_key.arn },
+      { name = "ACCESS_TOKEN", valueFrom = aws_ssm_parameter.access_token.arn }
     ]
 
     logConfiguration = {
@@ -294,6 +297,15 @@ resource "aws_ssm_parameter" "callback_token" {
   name  = "/${var.app_name}/CALLBACK_TOKEN"
   type  = "SecureString"
   value = "secret_callback_token"
+}
+
+resource "aws_ssm_parameter" "access_token" {
+  name  = "/${var.app_name}/ACCESS_TOKEN"
+  type  = "SecureString"
+  value = "shared_access_token"
+  lifecycle {
+    ignore_changes = [value]
+  }
 }
 
 # ---------- CloudFront ----------

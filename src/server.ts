@@ -26,15 +26,31 @@ const AWS_REGION =
   process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || 'eu-central-1';
 const GOOGLE_API_KEY = process.env.GOOGLE_API_KEY || '';
 const CALLBACK_HMAC_SECRET = process.env.CALLBACK_HMAC_SECRET || '';
+const ACCESS_TOKEN = process.env.ACCESS_TOKEN || '';
 const LOG_LEVEL = (process.env.LOG_LEVEL || 'info').toLowerCase();
 
 if (!GOOGLE_API_KEY) {
   console.error('GOOGLE_API_KEY required');
   process.exit(1);
 }
+if (!ACCESS_TOKEN) {
+  console.error('ACCESS_TOKEN required');
+  process.exit(1);
+}
 
 const app = express();
 app.use(express.json({ limit: '25mb' }));
+app.use((req, res, next) => {
+  if (req.path === '/health') return next();
+
+  const authHeader = req.get('authorization') || '';
+  if (authHeader !== `Bearer ${ACCESS_TOKEN}`) {
+    warn(`Unauthorized request ${req.method} ${req.path}`);
+    return res.status(401).json({ ok: false, error: 'Unauthorized' });
+  }
+
+  return next();
+});
 
 const s3 = BUCKET ? new S3Client({ region: AWS_REGION }) : null;
 const ai = new GoogleGenAI({ apiKey: GOOGLE_API_KEY });
